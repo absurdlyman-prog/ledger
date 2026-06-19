@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Ledger — your paper second brain</title>
+<style>
+  :root{
+    --paper:#f6f1e7; --paper2:#fbf8f1; --ink:#2b2a26; --ink2:#6b665b;
+    --line:#e4dccb; --accent:#9c6b3f; --accent2:#b98a5e; --green:#4f7a52;
+    --red:#a8554a; --amber:#b8853a; --card:#fffdf8; --shadow:0 1px 2px rgba(60,50,30,.08),0 6px 18px rgba(60,50,30,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;}
+  .app{max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
+    background:var(--paper);position:relative;padding-bottom:78px;}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(var(--paper),rgba(246,241,231,.92));
+    backdrop-filter:blur(6px);padding:16px 18px 10px;border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+  .brand h1{font-size:21px;margin:0;letter-spacing:.3px;}
+  .brand .dot{color:var(--accent);}
+  .brand .meta{font-size:12px;color:var(--ink2);}
+  main{flex:1;padding:14px 16px 8px;}
+  .hidden{display:none!important;}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;max-width:540px;margin:0 auto;background:var(--paper2);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px env(safe-area-inset-bottom);z-index:30;}
+  nav.tabs button{flex:1;background:none;border:0;color:var(--ink2);font-size:11px;padding:6px 4px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:10px;position:relative;}
+  nav.tabs button .ic{font-size:19px;line-height:1;}
+  nav.tabs button.on{color:var(--accent);}
+  nav.tabs button .badge{position:absolute;transform:translate(14px,-4px);background:var(--accent);color:#fff;
+    font-size:9px;min-width:15px;height:15px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;}
+  .btn{border:0;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer;}
+  .btn.primary{background:var(--accent);color:#fff;}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent2);}
+  .btn.block{display:block;width:100%;}
+  .btn:active{transform:translateY(1px);}
+  .cap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 16px;}
+  .captile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 14px;text-align:center;
+    cursor:pointer;box-shadow:var(--shadow);transition:transform .08s;}
+  .captile:active{transform:scale(.98);}
+  .captile .ic{font-size:30px;display:block;margin-bottom:6px;}
+  .captile .lab{font-weight:600;font-size:14px;}
+  .captile .sub{font-size:11px;color:var(--ink2);margin-top:2px;}
+  .captile.big{grid-column:1/3;padding:26px 14px;background:linear-gradient(135deg,#fffdf8,#f3e9d7);}
+  .captile.big .ic{font-size:40px;}
+  .sec{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin:22px 2px 8px;font-weight:700;}
+  .sub-h{font-size:13px;color:var(--ink2);margin:0 2px 10px;}
+  .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;box-shadow:var(--shadow);}
+  .entry .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;}
+  .entry .type{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;display:flex;gap:5px;align-items:center;}
+  .entry .time{font-size:11px;color:var(--ink2);}
+  .entry img{max-width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line);}
+  .entry .ed{width:100%;border:1px dashed var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px;
+    background:#fffef9;resize:vertical;color:var(--ink);margin-top:6px;}
+  .digcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow);}
+  .digcard.task{border-left:4px solid var(--accent);}
+  .digcard.slip{border-left:4px solid var(--red);}
+  .digcard.due{border-left:4px solid var(--amber);}
+  .taskline{font-size:15.5px;font-weight:600;line-height:1.4;}
+  .taskmeta{font-size:12px;color:var(--ink2);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .due-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;}
+  .due-tag.over{background:#f6dcd6;color:var(--red);}
+  .due-tag.today{background:#f3e3c4;color:var(--amber);}
+  .due-tag.fut{background:#e2ead9;color:var(--green);}
+  .due-tag.none{background:#ece5d6;color:var(--ink2);}
+  .src{font-size:11px;color:var(--ink2);font-style:italic;margin-top:8px;padding:7px 9px;background:#f4efe3;border-radius:9px;border:1px solid var(--line);}
+  .src b{font-style:normal;color:var(--accent);}
+  .cardacts{display:flex;gap:8px;margin-top:11px;}
+  .cardacts button{flex:1;border-radius:10px;border:1px solid var(--line);padding:9px;font-size:13.5px;font-weight:600;cursor:pointer;background:#fff;}
+  .cardacts .confirm{background:var(--green);color:#fff;border-color:var(--green);}
+  .cardacts .dismiss{color:var(--ink2);}
+  .recur{display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:var(--shadow);border-left:4px solid var(--accent2);}
+  .recur .cnt{font-size:22px;font-weight:800;color:var(--accent);min-width:34px;text-align:center;line-height:1.1;}
+  .recur .cnt small{display:block;font-size:9px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;}
+  .recur .txt b{text-transform:capitalize;}
+  .recur .days{font-size:11.5px;color:var(--ink2);margin-top:3px;}
+  .reflect{background:linear-gradient(135deg,#fbf6ec,#f1e7d4);border:1px solid var(--line);border-radius:16px;
+    padding:18px 17px;box-shadow:var(--shadow);}
+  .reflect p{font-size:16.5px;line-height:1.62;margin:0;}
+  .reflect .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:9px;}
+  .empty{text-align:center;color:var(--ink2);padding:38px 20px;font-size:14px;line-height:1.6;}
+  .empty .ic{font-size:38px;display:block;margin-bottom:10px;opacity:.6;}
+  .tk{display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:12px;margin-bottom:9px;box-shadow:var(--shadow);}
+  .tk .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--accent2);flex:none;margin-top:1px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;}
+  .tk.done .ck{background:var(--green);border-color:var(--green);}
+  .tk.done .tkmain{text-decoration:line-through;color:var(--ink2);}
+  .tkmain{font-size:14.5px;font-weight:600;line-height:1.35;}
+  .tkmeta{font-size:11.5px;color:var(--ink2);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+  .banner{background:#f6dcd6;border:1px solid #e7b8ad;color:var(--red);border-radius:12px;padding:10px 13px;
+    font-size:13px;margin-bottom:14px;font-weight:600;}
+  .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:10px 16px;border-radius:22px;font-size:13px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;}
+  .toast.show{opacity:.96;}
+  .ocrbar{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--accent);margin:4px 0 12px;}
+  .spin{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .tiny{font-size:11.5px;color:var(--ink2);}
+  a.link{color:var(--accent);cursor:pointer;text-decoration:underline;}
+  .settings-row{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);font-size:14px;}
+  input[type=time],input[type=text]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fffef9;color:var(--ink);}
+  .quickadd{display:flex;gap:8px;margin-top:4px;}
+  .quickadd input{flex:1;}
+  .ribbon{font-size:11px;color:var(--ink2);text-align:center;margin:14px 0 2px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Ledger<span class="dot">.</span></h1>
+      <div class="meta" id="dateLabel"></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-capture">
+      <div class="cap">
+        <label class="captile big" for="photoInput">
+          <span class="ic">📷</span>
+          <span class="lab">Snap a page</span>
+          <span class="sub">Primary input · messy writing is fine</span>
+        </label>
+        <div class="captile" id="voiceTile">
+          <span class="ic">🎙️</span>
+          <span class="lab">Voice memo</span>
+          <span class="sub">Tap to start / stop</span>
+        </div>
+        <div class="captile" id="textTile">
+          <span class="ic">✏️</span>
+          <span class="lab">Quick note</span>
+          <span class="sub">Type a line</span>
+        </div>
+      </div>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+      <div id="quickWrap" class="hidden">
+        <div class="quickadd">
+          <input id="quickText" type="text" placeholder="What's on your mind…" />
+          <button class="btn primary" id="quickSave">Add</button>
+        </div>
+      </div>
+      <div id="ocrStatus"></div>
+
+      <div class="sec">Today's inbox <span id="inboxCount" class="tiny"></span></div>
+      <div class="sub-h">Raw capture only — nothing is processed until your evening digest.</div>
+      <div id="inbox"></div>
+    </section>
+
+    <section id="view-digest" class="hidden">
+      <div id="digestBody"></div>
+    </section>
+
+    <section id="view-tasks" class="hidden">
+      <div id="taskBanner"></div>
+      <div class="sec">Confirmed tasks</div>
+      <div class="sub-h">Only things you tapped to confirm live here. Nothing auto-added.</div>
+      <div id="taskList"></div>
+    </section>
+
+    <section id="view-settings" class="hidden">
+      <div class="sec">Settings</div>
+      <div class="settings-row"><span>Evening digest time</span><input type="time" id="digestTime" value="21:00" /></div>
+      <div class="settings-row"><span>Engine</span><span class="tiny" id="engineLabel">On-device rules (offline)</span></div>
+      <div class="settings-row"><span>Storage</span><span class="tiny">Local to this browser only</span></div>
+      <div style="margin-top:18px">
+        <button class="btn ghost block" id="loadDemo">Load a demo week</button>
+        <div style="height:10px"></div>
+        <button class="btn ghost block" id="wipe">Erase everything</button>
+      </div>
+      <div class="ribbon">Ledger v1 prototype · capture is dumb &amp; instant · thinking happens once, in the evening · nothing touches your task list without a tap.</div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-view="capture" class="on"><span class="ic">✍️</span>Capture</button>
+    <button data-view="digest"><span class="ic">🌙</span>Digest</button>
+    <button data-view="tasks"><span class="ic">✅</span>Tasks</button>
+    <button data-view="settings"><span class="ic">⚙️</span>Settings</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
+<script>
+const LS_KEY = 'ledger_v1';
+const $ = s => document.querySelector(s);
+const el = (t,c)=>{const e=document.createElement(t); if(c)e.className=c; return e;};
+
+let state = load();
+function load(){
+  try{ return JSON.parse(localStorage.getItem(LS_KEY)) || fresh(); }
+  catch(e){ return fresh(); }
+}
+function fresh(){ return {entries:[], tasks:[], settings:{digestTime:'21:00'}, dismissed:[]}; }
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+const DAY=86400000;
+function ymd(d){ const z=new Date(d.getTime()-d.getTimezoneOffset()*60000); return z.toISOString().slice(0,10); }
+function fromYmd(s){ return new Date(s+'T12:00:00'); }
+function fmtTime(iso){ return new Date(iso).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
+function fmtDay(s){ return fromYmd(s).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}); }
+function daysBetween(a,b){ return Math.round((fromYmd(a)-fromYmd(b))/DAY); }
+const TODAY = ()=> ymd(new Date());
+
+const WD = {sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,
+            sun:0,mon:1,tue:2,tues:2,wed:3,thu:4,thur:4,thurs:4,fri:5,sat:6};
+const MO = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+function parseDue(text, baseYmd){
+  const t = text.toLowerCase();
+  const base = fromYmd(baseYmd);
+  const add = n => ymd(new Date(base.getTime()+n*DAY));
+  if(/\b(today|tonight|eod|end of day)\b/.test(t)) return add(0);
+  if(/\btomorrow\b/.test(t)) return add(1);
+  if(/\bnext week\b/.test(t)) return add(7);
+  let m = t.match(/\bin (\d{1,2}) days?\b/); if(m) return add(parseInt(m[1]));
+  m = t.match(/\b([a-z]{3,9})\.?\s+(\d{1,2})\b/);
+  if(m && MO[m[1].slice(0,3)]!==undefined){
+    let mo=MO[m[1].slice(0,3)], day=parseInt(m[2]); let yr=base.getFullYear();
+    let d=new Date(yr,mo,day,12); if(d<base-DAY) d=new Date(yr+1,mo,day,12); return ymd(d);
+  }
+  m = t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+  if(m){ let mo=parseInt(m[1])-1, day=parseInt(m[2]); let yr=base.getFullYear();
+    let d=new Date(yr,mo,day,12); if(d<base-DAY) d=new Date(yr+1,mo,day,12); return ymd(d); }
+  m = t.match(/\b(by |before |on |due )?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
+  if(m){ const target=WD[m[2]]; let d=new Date(base); for(let i=1;i<=7;i++){ const nd=new Date(base.getTime()+i*DAY); if(nd.getDay()===target){ d=nd; break; } } return ymd(d); }
+  return null;
+}
+
+const TASK_VERBS = ['call','email','text','message','send','finish','buy','book','pay','schedule','fix','write','ask','reply','submit','renew','review','follow up','followup','follow-up','remember to','need to','have to','must','should','pick up','drop off','order','cancel','confirm','sign','file','return','print','read','prep','prepare','plan','draft','reach out','check','update','remind'];
+function looksLikeTask(line){
+  const l=line.trim().toLowerCase();
+  if(!l) return false;
+  if(/^[-*•]\s+/.test(line) || /^\[\s?\]/.test(line) || /^todo[:\- ]/i.test(line)) return true;
+  return TASK_VERBS.some(v=> new RegExp('(^|\\b)'+v.replace(/[-/]/g,'\\$&')+'\\b').test(l));
+}
+function cleanTask(line){
+  return line.replace(/^[-*•]\s+/,'').replace(/^\[\s?\]\s*/,'').replace(/^todo[:\- ]\s*/i,'').replace(/\s+/g,' ').trim();
+}
+function extractTasks(entry){
+  const out=[];
+  const lines = entry.text.split(/\n|(?<=[.!?])\s+(?=[A-Z])/).map(s=>s.trim()).filter(Boolean);
+  lines.forEach(line=>{
+    if(looksLikeTask(line)){
+      const txt=cleanTask(line);
+      if(txt.length<3) return;
+      out.push({text: txt[0].toUpperCase()+txt.slice(1), due: parseDue(line, entry.date), sourceId: entry.id});
+    }
+  });
+  return out;
+}
+
+const STOP = new Set('the a an and or but if then to of in on for with at by from as is are was were be been being i me my we our you your he she it they them this that these those have has had do does did not no so just really very more most some any all can will would should could about into out up down over again new get got go went day today tomorrow week time thing things feel feeling still keep keeps'.split(' '));
+const THEME_HINTS = ['money','budget','rent','bills','sleep','tired','exhausted','anxious','anxiety','worry','worried','stress','stressed','mom','dad','health','doctor','gym','run','running','project','deadline','launch','interview','move','moving','apartment','car','travel','trip','book','writing','idea','funding','investor','hiring','taxes','diet','therapy','meeting','client','focus','prototype','notebook','dentist'];
+function stem(w){ return w.replace(/(ing|ed|ies|s)$/,'').replace(/y$/,'i'); }
+function detectRecurring(uptoYmd){
+  const start = ymd(new Date(fromYmd(uptoYmd).getTime()-6*DAY));
+  const recent = state.entries.filter(e=> e.date>=start && e.date<=uptoYmd);
+  const map = {}, surface = {};
+  recent.forEach(e=>{
+    const raw = (e.text||'').toLowerCase();
+    const words = raw.replace(/[^a-z\s-]/g,' ').split(/\s+/);
+    const seen=new Set();
+    words.forEach(w=>{ if(w.length>3 && !STOP.has(w)){ const s=stem(w); seen.add(s); if(!surface[s]) surface[s]=w; } });
+    THEME_HINTS.forEach(h=>{ if(new RegExp('\\b'+h+'\\b').test(raw)){ const s=stem(h); seen.add(s); if(!surface[s]) surface[s]=h; } });
+    seen.forEach(s=>{ (map[s]=map[s]||new Set()).add(e.date); });
+  });
+  let arr = Object.entries(map).map(([s,days])=>({term:surface[s]||s, stemKey:s, count:days.size, days:[...days].sort()}))
+    .filter(x=> x.count>=2);
+  const hintStems=new Set(THEME_HINTS.map(h=>stem(h)));
+  arr.sort((a,b)=> (hintStems.has(b.stemKey)-hintStems.has(a.stemKey)) || (b.count-a.count));
+  return arr.slice(0,4);
+}
+
+const MOOD = {pos:['good','great','happy','excited','grateful','calm','proud','hopeful','relieved','love','win','progress'],
+              neg:['tired','exhausted','anxious','worried','stress','stressed','sad','angry','frustrated','overwhelmed','stuck','lonely','afraid','behind']};
+function cap(s){ return s? s[0].toUpperCase()+s.slice(1):s; }
+function buildReflection(dateYmd, entries, recurring, tasks){
+  if(!entries.length) return null;
+  const allText = entries.map(e=>e.text).join(' ').toLowerCase();
+  let pos=0,neg=[]; MOOD.pos.forEach(w=>{if(allText.includes(w))pos++;});
+  MOOD.neg.forEach(w=>{if(allText.includes(w))neg.push(w);});
+  const nCap=entries.length, nPhoto=entries.filter(e=>e.type==='photo').length;
+  const opener=['Today you set down','You filled the page with','Looking back at today,','On paper today,'];
+  const verbs = tasks.length>1?`a handful of things to chase`:(tasks.length?`one thing to chase down`:`mostly reflection, no to‑dos`);
+  let s1 = `${opener[(dateYmd.charCodeAt(9)||0)%opener.length]} ${nCap} ${nCap===1?'note':'notes'}${nPhoto?` (${nPhoto} from the notebook)`:''} — ${verbs}.`;
+  let s2='';
+  if(recurring.length){ const top=recurring[0];
+    s2 = ` ${cap(top.term)} keeps surfacing — ${top.count} days this week now. Might be worth a real moment with it rather than another mention.`; }
+  let s3='';
+  if(neg.length){ s3 = ` The undertone read a little heavy (${[...new Set(neg)].slice(0,2).join(', ')}); be gentle with the evening.`; }
+  else if(pos>=2){ s3 = ` The tone was bright today — whatever you're doing, it's landing.`; }
+  else { s3 = ` Steady day overall. Nothing on fire, which is its own kind of good.`; }
+  return (s1+s2+s3).trim();
+}
+
+function slippingTasks(refYmd){
+  return state.tasks.filter(t=> t.status==='open' && t.due)
+    .map(t=>({...t, delta: daysBetween(refYmd, t.due)}))
+    .filter(t=> t.delta>=0)
+    .sort((a,b)=> b.delta-a.delta);
+}
+
+function buildDigest(dateYmd){
+  const entries = state.entries.filter(e=> e.date===dateYmd).sort((a,b)=>a.ts.localeCompare(b.ts));
+  let proposed=[];
+  entries.forEach(e=> proposed.push(...extractTasks(e)));
+  proposed = proposed.filter(p=> !state.tasks.some(t=>t.text===p.text) && !state.dismissed.includes(p.text));
+  const seen=new Set(); proposed = proposed.filter(p=>{const k=p.text.toLowerCase(); if(seen.has(k))return false; seen.add(k); return true;});
+  const recurring = detectRecurring(dateYmd);
+  const slipping = slippingTasks(dateYmd);
+  const reflection = buildReflection(dateYmd, entries, recurring, state.tasks.filter(t=>t.status==='open'));
+  return {dateYmd, entries, proposed, recurring, slipping, reflection};
+}
+
+function addEntry(type, text, img){
+  const now=new Date();
+  state.entries.push({id:'e'+Date.now()+Math.random().toString(36).slice(2,6),
+    ts:now.toISOString(), date:ymd(now), type, text:text||'', img:img||null});
+  save(); renderInbox(); updateBadges();
+}
+
+$('#photoInput').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const dataUrl = await fileToDataUrl(f);
+  const entry = {id:'e'+Date.now(), ts:new Date().toISOString(), date:ymd(new Date()), type:'photo', text:'', img:dataUrl, ocr:'pending'};
+  state.entries.push(entry); save(); renderInbox(); updateBadges();
+  runOCR(entry, dataUrl);
+  e.target.value='';
+});
+function fileToDataUrl(f){ return new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(f);}); }
+
+async function runOCR(entry, dataUrl){
+  const status=$('#ocrStatus');
+  status.innerHTML='<div class="ocrbar"><span class="spin"></span> Reading your handwriting… (good‑enough OCR, you can fix it)</div>';
+  try{
+    if(typeof Tesseract==='undefined') throw new Error('no ocr');
+    const {data}=await Tesseract.recognize(dataUrl,'eng');
+    entry.text=(data.text||'').trim();
+  }catch(err){ entry.text=''; entry.ocrFailed=true; }
+  entry.ocr='done'; save(); status.innerHTML=''; renderInbox(); updateBadges();
+  toast(entry.text? 'Page read — tap to fix any OCR slips':'Couldn’t read it — type the gist in');
+}
+
+$('#textTile').addEventListener('click', ()=>{ $('#quickWrap').classList.toggle('hidden'); $('#quickText').focus(); });
+$('#quickSave').addEventListener('click', saveQuick);
+$('#quickText').addEventListener('keydown', e=>{ if(e.key==='Enter') saveQuick(); });
+function saveQuick(){ const v=$('#quickText').value.trim(); if(!v)return; addEntry('text', v); $('#quickText').value=''; $('#quickWrap').classList.add('hidden'); toast('Added to today'); }
+
+let rec=null, chunks=[];
+$('#voiceTile').addEventListener('click', async ()=>{
+  if(rec && rec.state==='recording'){ rec.stop(); return; }
+  if(!navigator.mediaDevices){ const t=prompt('Voice not available here. Type the memo:'); if(t) addEntry('voice', t); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    rec=new MediaRecorder(stream); chunks=[];
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=()=>{ stream.getTracks().forEach(t=>t.stop());
+      const t=prompt('Recorded. (In the real app this auto‑transcribes on‑device.)\nType what you said so the digest can use it:');
+      addEntry('voice', t||'[voice memo]'); $('#voiceTile').querySelector('.lab').textContent='Voice memo'; toast('Voice memo saved'); };
+    rec.start(); $('#voiceTile').querySelector('.lab').textContent='● Recording… tap to stop';
+  }catch(e){ const t=prompt('Mic blocked. Type the memo instead:'); if(t) addEntry('voice', t); }
+});
+
+function renderInbox(){
+  const wrap=$('#inbox'); const list=state.entries.filter(e=>e.date===TODAY()).sort((a,b)=>b.ts.localeCompare(a.ts));
+  $('#inboxCount').textContent = list.length? `· ${list.length}`:'';
+  wrap.innerHTML='';
+  if(!list.length){ wrap.innerHTML='<div class="empty"><span class="ic">✍️</span>Nothing captured yet today.<br>Snap a notebook page to begin — or load a demo week in Settings.</div>'; return; }
+  list.forEach(e=>{
+    const c=el('div','entry');
+    const icon=e.type==='photo'?'📷 Page':e.type==='voice'?'🎙️ Voice':'✏️ Note';
+    c.innerHTML=`<div class="top"><span class="type">${icon}</span><span class="time">${fmtTime(e.ts)}</span></div>`;
+    if(e.img){ const im=el('img'); im.src=e.img; c.appendChild(im); }
+    if(e.ocr==='pending'){ const p=el('div','tiny'); p.textContent='reading…'; c.appendChild(p); }
+    const ta=el('textarea','ed'); ta.value=e.text; ta.placeholder=e.type==='photo'?'OCR text (edit freely)…':'…';
+    ta.addEventListener('input',()=>{ e.text=ta.value; save(); updateBadges(); });
+    c.appendChild(ta);
+    wrap.appendChild(c);
+  });
+}
+
+function dueTag(due, ref){
+  if(!due) return '<span class="due-tag none">no date</span>';
+  const d=daysBetween(ref, due);
+  if(d>0) return `<span class="due-tag over">${d}d overdue</span>`;
+  if(d===0) return `<span class="due-tag today">due today</span>`;
+  return `<span class="due-tag fut">due ${fmtDay(due)}</span>`;
+}
+
+function renderDigest(){
+  const ref=TODAY();
+  const dg=buildDigest(ref);
+  const wrap=$('#digestBody'); wrap.innerHTML='';
+  if(!dg.entries.length){
+    wrap.innerHTML='<div class="empty"><span class="ic">🌙</span>No captures today yet.<br>Your digest builds from the day’s notes.<br><br><a class="link" id="demoLink">Load a demo week</a> to see it in action.</div>';
+    const dl=$('#demoLink'); if(dl) dl.onclick=loadDemo; return;
+  }
+  const head=el('div'); head.innerHTML=`<div class="sec" style="margin-top:6px">🌙 Daily digest · ${fmtDay(ref)}</div>
+    <div class="sub-h">${dg.entries.length} ${dg.entries.length===1?'capture':'captures'} · you confirm or dismiss — nothing is auto‑added.</div>`;
+  wrap.appendChild(head);
+
+  if(dg.slipping.length){
+    wrap.appendChild(sectionTitle('① Due or slipping'));
+    dg.slipping.forEach(t=>{
+      const c=el('div','digcard '+(daysBetween(ref,t.due)>0?'slip':'due'));
+      c.innerHTML=`<div class="taskline">${esc(t.text)}</div>
+        <div class="taskmeta">${dueTag(t.due,ref)} <span>· confirmed ${fmtDay(t.createdDate)}</span></div>`;
+      const acts=el('div','cardacts');
+      acts.innerHTML=`<button class="confirm">Mark done</button><button class="dismiss">Snooze 1 day</button>`;
+      acts.children[0].onclick=()=>{ t.status='done'; save(); refreshAll(); toast('Nice — done'); };
+      acts.children[1].onclick=()=>{ t.due=ymd(new Date(fromYmd(t.due).getTime()+DAY)); save(); refreshAll(); toast('Snoozed to '+fmtDay(t.due)); };
+      c.appendChild(acts); wrap.appendChild(c);
+    });
+  }
+
+  wrap.appendChild(sectionTitle('② Tasks &amp; commitments found today'));
+  if(!dg.proposed.length){ const e=el('div','tiny'); e.style.margin='0 2px 8px'; e.textContent='Nothing that looked like a to‑do today.'; wrap.appendChild(e); }
+  dg.proposed.forEach(p=>{
+    const c=el('div','digcard task');
+    const srcEntry=state.entries.find(e=>e.id===p.sourceId);
+    const snippet = srcEntry? (srcEntry.type==='photo'?'from a notebook page':'from a '+srcEntry.type+' note'):'';
+    c.innerHTML=`<div class="taskline">${esc(p.text)}</div>
+      <div class="taskmeta">${dueTag(p.due,ref)}</div>
+      <div class="src">📎 <b>Proposed</b> ${snippet}${srcEntry?' · '+fmtTime(srcEntry.ts):''}</div>`;
+    const acts=el('div','cardacts');
+    acts.innerHTML=`<button class="confirm">Confirm</button><button class="dismiss">Dismiss</button>`;
+    acts.children[0].onclick=()=>{ confirmTask(p); refreshAll(); toast('Added to your tasks'); };
+    acts.children[1].onclick=()=>{ state.dismissed.push(p.text); save(); refreshAll(); };
+    c.appendChild(acts); wrap.appendChild(c);
+  });
+
+  if(dg.recurring.length){
+    wrap.appendChild(sectionTitle('③ Recurring this week'));
+    dg.recurring.forEach(r=>{
+      const c=el('div','recur');
+      c.innerHTML=`<div class="cnt">${r.count}<small>days</small></div>
+        <div class="txt"><b>${esc(r.term)}</b> has come up ${r.count} days this week.
+        <div class="days">${r.days.map(fmtDay).join(' · ')}</div></div>`;
+      wrap.appendChild(c);
+    });
+  }
+
+  if(dg.reflection){
+    wrap.appendChild(sectionTitle('④ Reflection'));
+    const r=el('div','reflect');
+    r.innerHTML=`<div class="label">Here’s what was on your mind today</div><p class="serif">${esc(dg.reflection)}</p>`;
+    wrap.appendChild(r);
+  }
+  const foot=el('div','ribbon'); foot.textContent='End of digest · see you tomorrow evening.'; wrap.appendChild(foot);
+}
+function sectionTitle(t){ const d=el('div','sec'); d.innerHTML=t; return d; }
+
+function confirmTask(p){
+  state.tasks.push({id:'t'+Date.now()+Math.random().toString(36).slice(2,5), text:p.text, due:p.due||null,
+    status:'open', createdDate:TODAY(), sourceId:p.sourceId});
+  save();
+}
+
+function renderTasks(){
+  const ref=TODAY();
+  const open=state.tasks.filter(t=>t.status==='open');
+  const done=state.tasks.filter(t=>t.status==='done');
+  const overdue=open.filter(t=>t.due && daysBetween(ref,t.due)>0).length;
+  $('#taskBanner').innerHTML = overdue? `<div class="banner">⚠️ ${overdue} task${overdue>1?'s':''} slipping — they’ll resurface in tonight’s digest.</div>`:'';
+  const wrap=$('#taskList'); wrap.innerHTML='';
+  if(!open.length && !done.length){ wrap.innerHTML='<div class="empty"><span class="ic">✅</span>No tasks yet.<br>Confirm items from your digest and they land here.</div>'; return; }
+  const order=[...open.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')), ...done];
+  order.forEach(t=>{
+    const c=el('div','tk'+(t.status==='done'?' done':''));
+    const ck=el('div','ck'); ck.textContent=t.status==='done'?'✓':'';
+    ck.onclick=()=>{ t.status=t.status==='done'?'open':'done'; save(); refreshAll(); };
+    const main=el('div'); main.style.flex='1';
+    main.innerHTML=`<div class="tkmain">${esc(t.text)}</div><div class="tkmeta">${dueTag(t.due,ref)} <span>· added ${fmtDay(t.createdDate)}</span></div>`;
+    c.appendChild(ck); c.appendChild(main); wrap.appendChild(c);
+  });
+}
+
+function esc(s){ return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function updateBadges(){
+  const dg=buildDigest(TODAY());
+  const n = dg.proposed.length + dg.slipping.length;
+  const btn=document.querySelector('nav button[data-view="digest"]');
+  let b=btn.querySelector('.badge');
+  if(n){ if(!b){ b=el('span','badge'); btn.appendChild(b);} b.textContent=n; }
+  else if(b){ b.remove(); }
+}
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    const v=btn.dataset.view;
+    ['capture','digest','tasks','settings'].forEach(x=> $('#view-'+x).classList.toggle('hidden', x!==v));
+    if(v==='digest') renderDigest();
+    if(v==='tasks') renderTasks();
+    window.scrollTo(0,0);
+  });
+});
+function refreshAll(){ renderInbox(); renderDigest(); renderTasks(); updateBadges(); }
+
+let toastT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+
+$('#digestTime').value=state.settings.digestTime||'21:00';
+$('#digestTime').addEventListener('change',e=>{ state.settings.digestTime=e.target.value; save(); toast('Digest set for '+e.target.value); });
+$('#wipe').addEventListener('click',()=>{ if(confirm('Erase all captures and tasks?')){ state=fresh(); save(); refreshAll(); toast('Cleared'); }});
+$('#loadDemo').addEventListener('click', loadDemo);
+
+function loadDemo(){
+  state=fresh();
+  const base=new Date();
+  const mk=(daysAgo,type,text,h)=>{ const d=new Date(base.getTime()-daysAgo*DAY); d.setHours(h||9,15,0,0);
+    return {id:'e'+Math.random().toString(36).slice(2,9), ts:d.toISOString(), date:ymd(d), type, text}; };
+  state.entries=[
+    mk(6,'photo','Slept badly again. Need to call the dentist about the crown. Worried about money this month — rent went up.',8),
+    mk(5,'photo','Big idea: a tool that reads my notebook. Email Sam re: the contract by Friday. Felt anxious in the standup.',9),
+    mk(4,'voice','Reminder to myself — book flights for the trip, and follow up with the landlord about the deposit.',18),
+    mk(3,'photo','Tired. Money stuff again, made a rough budget. Should finish the budget spreadsheet. The notebook idea keeps nagging at me.',8),
+    mk(2,'text','Pay the electricity bill tomorrow. Anxious about the interview next week.',12),
+    mk(1,'photo','Good run this morning, felt great. Need to prep slides for Monday. Still thinking about that notebook idea — maybe build a prototype.',7),
+    mk(0,'photo','Call the dentist (still!). Buy a birthday gift for mom by Saturday. Money on my mind. Excited about the prototype — finish the budget too. Grateful for the run streak.',8),
+  ];
+  const dPast=ymd(new Date(base.getTime()-1*DAY));
+  const dToday=ymd(base);
+  state.tasks=[
+    {id:'t_demo1', text:'Email Sam re: the contract', due:dPast, status:'open', createdDate:ymd(new Date(base.getTime()-5*DAY)), sourceId:null},
+    {id:'t_demo2', text:'Pay the electricity bill', due:dToday, status:'open', createdDate:ymd(new Date(base.getTime()-2*DAY)), sourceId:null},
+  ];
+  save(); refreshAll();
+  document.querySelector('nav button[data-view="digest"]').click();
+  toast('Demo week loaded — open the digest');
+}
+
+$('#dateLabel').textContent=new Date().toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
+renderInbox(); updateBadges();
+</script>
+</body>
+</html>
